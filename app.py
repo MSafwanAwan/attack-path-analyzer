@@ -3,13 +3,16 @@ app.py - Streamlit user interface for the Attack Path Analyzer.
 Run:  streamlit run app.py
 """
 
+import gc
 import hashlib
 import math
+import time
 
+import altair as alt
 import pandas as pd
 import streamlit as st
 
-from core.algorithms import bfs_path, blast_radius, dijkstra, patch_impact, path_probability
+from core.algorithms import bfs, bfs_path, blast_radius, dijkstra, patch_impact, path_probability
 from core.graph import AttackGraph
 
 SAMPLE_CSV = "data/sample_network.csv"
@@ -30,6 +33,7 @@ ZONE_COLORS = {
     "Servers": "#DCF5E3", "Identity": "#EADCF8", "Crown Jewels": "#FAD4D4", "Other": "#F1F3F4",
 }
 RED, BLUE = "#D93025", "#1A73E8"
+BENCH_SIZES = (1_000, 2_000, 5_000, 10_000, 20_000)   # hosts; each host has 4 outgoing links
 
 
 # ----------------------------------------------------------------------
@@ -87,6 +91,37 @@ def build_dot(graph: AttackGraph, d_path: list[str], b_path: list[str],
         lines.append(f'{q(e.source)} -> {q(e.target)} [{", ".join(attrs)}];')
     lines.append("}")
     return "\n".join(lines)
+
+
+def time_it(fn, repeats: int = 5) -> float:
+    """Best of several runs (seconds), with garbage collection paused for stable timings."""
+    best = math.inf
+    for _ in range(repeats):
+        gc.collect()
+        gc.disable()
+        try:
+            start = time.perf_counter()
+            fn()
+            best = min(best, time.perf_counter() - start)
+        finally:
+            gc.enable()
+    return best
+
+
+def run_benchmark(sizes=BENCH_SIZES, links_per_host: int = 4) -> pd.DataFrame:
+    rows = []
+    for n in sizes:
+        g = AttackGraph.random(n, links_per_host, seed=n)
+        e = len(g.edges)
+        t_dij = time_it(lambda: dijkstra(g, "H0"))          # full run: no early exit
+        t_bfs = time_it(lambda: bfs(g, "H0"))
+        rows.append({
+            "Hosts V": n, "Links E": e,
+            "Dijkstra (ms)": t_dij * 1e3, "BFS (ms)": t_bfs * 1e3,
+            "Dijkstra ÷ (V+E)·log₂V (ns)": t_dij * 1e9 / ((n + e) * math.log2(n)),
+            "BFS ÷ (V+E) (ns)": t_bfs * 1e9 / (n + e),
+        })
+    return pd.DataFrame(rows)
 
 
 def hop_table(graph: AttackGraph, path: list[str]) -> pd.DataFrame:
@@ -194,8 +229,8 @@ st.caption("🔴 Dijkstra path · 🔵 BFS path (dashed) · two-tone line = shar
            "edge labels = CVSS · node color = security zone")
 
 # ---------- Details ----------
-t1, t2, t3, t4, t5 = st.tabs(["Path details", "Dijkstra trace", "Blast radius",
-                              "Patch impact", "Network data"])
+t1, t2, t3, t4, t5, t7, t6 = st.tabs(["Path details", "Dijkstra trace", "Blast radius",
+                                      "Patch impact", "Network data", "Complexity", "Performance"])
 
 pct = st.column_config.NumberColumn(format="%.2f%%")      # values are stored as 0-100
 num = st.column_config.NumberColumn(format="%.4f")
@@ -266,3 +301,84 @@ with t5:
     st.dataframe(edges, hide_index=True, width="stretch",
                  column_config={"p": num, "w = −ln(p)": num})
     st.download_button("Download network CSV", csv_text, "network.csv", "text/csv")
+
+with t7:
+    V, E = len(graph), len(graph.edges)
+    logV = math.log2(V)
+    ds, bs = dres.stats, bfs(graph, source).stats
+    k = dres.hops
+    st.caption("Step-by-step cost of **our implementation**. *Bound here* = worst case for the loaded network; "
+               f"*This run* = operations actually counted for {source} → {target}. "
+               "Dijkstra stops early when the target is extracted, so a run can use fewer operations than the bound.")
+    m1, m2, m3, m4 = st.columns([1, 1, 1.7, 1.2])
+    m1.metric("Hosts V", V, border=True)
+    m2.metric("Links E", E, border=True)
+    m3.metric("Overall time", "O((V+E) log V)", border=True)
+    m4.metric("Overall space", "O(V+E)", border=True)
+
+    st.markdown("#### Dijkstra (most likely path)")
+    st.table(pd.DataFrame([
+        ["1. Build adjacency list", "AttackGraph.from_csv_text", "O(1) per link → O(V + E)", "O(V + E)",
+         f"{V + E}", f"{V} hosts + {E} links"],
+        ["2. Initialise dist, prev, heap", "dist = {v: ∞}", "O(V)", "O(V)", f"{V}", f"{V}"],
+        ["3. Insert into heap", "heappush", "O(log V) each, ≤ E + 1 times → O(E log V)",
+         "O(E) heap entries", f"{E + 1}", f"{ds['pushes']} (max heap {ds['max_heap']})"],
+        ["4. Extract-min", "heappop", "O(log V) each, ≤ E + 1 times → O(E log V)", "O(1)",
+         f"{E + 1}", f"{ds['pops']} ({ds['stale']} stale skipped)"],
+        ["5. Scan and relax links", "for e in neighbors(u)", "each link once → O(E)", "O(1)",
+         f"{E}", f"{ds['edges_scanned']} scanned, {ds['relaxations']} improved"],
+        ["6. Mark host final", "done.add(u)", "O(1) each → O(V)", "O(V)", f"{V}", f"{ds['finalised']}"],
+        ["7. Rebuild path", "reconstruct_path", "O(V)", "O(V)", f"{V}", f"{len(dres.path)} hosts"],
+        ["Total", "", "O((V + E) log V)", "O(V + E)", f"≈ {(V + E) * logV:,.0f}", ""],
+    ], columns=["Step", "Code", "Time", "Space", "Bound here", "This run"]), hide_index=True)
+    st.caption("Heap operations cost O(log V): the heap holds at most E + 1 entries and E ≤ V², "
+               "so log(E + 1) ≤ 2 log V + 1. Lazy deletion (skipping stale entries) replaces decrease-key.")
+
+    st.markdown("#### BFS (fewest hops)")
+    st.table(pd.DataFrame([
+        ["1. Initialise parent, level, queue", "deque([source])", "O(1)", "O(1)", "1", "1"],
+        ["2. Enqueue / dequeue hosts", "q.append, q.popleft", "each host at most once → O(V)",
+         "O(V) queue", f"{V}", f"{bs['enqueued']}"],
+        ["3. Scan links", "for e in neighbors(u)", "each link once → O(E)", "O(1)",
+         f"{E}", f"{bs['edges_scanned']}"],
+        ["4. Store parent and level", "parent[v] = u", "O(1) each → O(V)", "O(V)", f"{V}", f"{bs['enqueued']}"],
+        ["5. Rebuild path", "reconstruct_path", "O(V)", "O(V)", f"{V}", f"{len(b_path)} hosts"],
+        ["Total", "", "O(V + E)", "O(V)", f"{V + E}", ""],
+    ], columns=["Step", "Code", "Time", "Space", "Bound here", "This run"]), hide_index=True)
+
+    st.markdown("#### Other features")
+    st.table(pd.DataFrame([
+        ["Path probability", "Multiply p along the path (O(1) link lookup)", "O(V)", "O(1)"],
+        ["Blast radius", "BFS + sort reached hosts by hops", "O(V + E + V log V)", "O(V)"],
+        ["Patch impact", f"For each of the k = {k} links on the path: copy graph O(V + E) + Dijkstra",
+         "O(k (V + E) log V)", "O(V + E)"],
+        ["Dijkstra trace (display only)", "One row per extracted host", "O(V)", "O(V)"],
+    ], columns=["Feature", "How", "Time", "Space"]), hide_index=True)
+
+with t6:
+    st.caption("Times Dijkstra (full run) and BFS on random networks with 4 links per host, "
+               "to check the complexity analysis with real measurements. Each time is the best of 5 runs.")
+    if st.button("Run benchmark", type="primary"):
+        with st.spinner("Running benchmark…"):
+            st.session_state.bench = run_benchmark()
+    bench = st.session_state.get("bench")
+    if bench is not None:
+        long = bench.melt(id_vars="Hosts V", value_vars=["Dijkstra (ms)", "BFS (ms)"],
+                          var_name="Algorithm", value_name="Time (ms)")
+        chart = alt.Chart(long).mark_line(point=True).encode(
+            x=alt.X("Hosts V:Q", title="Hosts V (links E = 4V)",
+                    scale=alt.Scale(domain=[0, int(bench["Hosts V"].max())])),
+            y=alt.Y("Time (ms):Q", title="Time (ms)"),
+            color=alt.Color("Algorithm:N", scale=alt.Scale(domain=["Dijkstra (ms)", "BFS (ms)"],
+                                                           range=[RED, BLUE])),
+            tooltip=["Algorithm", "Hosts V", alt.Tooltip("Time (ms):Q", format=".2f")],
+        )
+        st.altair_chart(chart, width="stretch")
+        ms, ns = st.column_config.NumberColumn(format="%.2f"), st.column_config.NumberColumn(format="%.1f")
+        st.dataframe(bench, hide_index=True, width="stretch",
+                     column_config={"Dijkstra (ms)": ms, "BFS (ms)": ms,
+                                    "Dijkstra ÷ (V+E)·log₂V (ns)": ns, "BFS ÷ (V+E) (ns)": ns})
+        st.info("**How to read this:** if the last two columns stay roughly constant while the network "
+                "grows 20×, the times follow **O((V + E) log V)** for Dijkstra and **O(V + E)** for BFS. "
+                "Small rises at large sizes come from CPU cache and memory effects, which Big-O does not "
+                "model. Absolute times depend on the computer.")

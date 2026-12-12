@@ -23,6 +23,7 @@ class DijkstraResult:
     dist: dict[str, float]
     prev: dict[str, str | None]
     trace: list[dict] = field(default_factory=list)   # step-by-step dry run
+    stats: dict[str, int] = field(default_factory=dict)  # operation counts of this run
 
     @property
     def reachable(self) -> bool:
@@ -38,6 +39,7 @@ class BFSResult:
     order: list[str]                      # visiting order
     parent: dict[str, str | None]
     level: dict[str, int]                 # hop distance from source
+    stats: dict[str, int] = field(default_factory=dict)  # operation counts of this run
 
 
 # ======================================================================
@@ -66,7 +68,7 @@ def reconstruct_path(prev: dict, source: str, target: str) -> list[str]:
 
 
 def path_probability(graph: AttackGraph, path: list[str]) -> float:
-    """Product of edge probabilities along a path. O(length x out-degree)."""
+    """Product of edge probabilities along a path. O(path length), O(1) per link lookup."""
     if not path:
         return 0.0
     p = 1.0
@@ -85,28 +87,35 @@ def dijkstra(graph: AttackGraph, source: str, target: str | None = None,
         _check(graph, target)
 
     # 1. Initialise - O(V)
-    dist = {v: math.inf for v in graph.nodes}
-    prev: dict[str, str | None] = {v: None for v in graph.nodes}
+    dist = {v: math.inf for v in graph.adj}
+    prev: dict[str, str | None] = {v: None for v in graph.adj}
     dist[source] = 0.0
     pq = [(0.0, source)]                  # binary min-heap of (distance, host)
     done: set[str] = set()
     trace: list[dict] = []
+    stats = {"pushes": 1, "pops": 0, "stale": 0, "edges_scanned": 0, "relaxations": 0, "max_heap": 1}
 
     # 2. Main loop - at most E pushes and E pops, each O(log V)
     while pq:
         d, u = heapq.heappop(pq)          # EXTRACT-MIN
+        stats["pops"] += 1
         if u in done:                     # stale entry (lazy deletion)
+            stats["stale"] += 1
             continue
         done.add(u)
 
         relaxed = []
         if u != target:                   # the target never needs expanding
             for e in graph.neighbors(u):
+                stats["edges_scanned"] += 1
                 v, nd = e.target, d + e.weight
                 if nd < dist[v]:          # RELAXATION
                     relaxed.append(f"{v}: {_fmt(dist[v])} -> {nd:.4f}")
                     dist[v], prev[v] = nd, u
                     heapq.heappush(pq, (nd, v))
+                    stats["relaxations"] += 1
+                    stats["pushes"] += 1
+            stats["max_heap"] = max(stats["max_heap"], len(pq))
 
         if record_trace:
             trace.append({
@@ -124,7 +133,8 @@ def dijkstra(graph: AttackGraph, source: str, target: str | None = None,
     # 3. Build the answer - O(V)
     path = reconstruct_path(prev, source, target) if target is not None else []
     cost = dist[target] if path else math.inf
-    return DijkstraResult(path, cost, math.exp(-cost) if path else 0.0, dist, prev, trace)
+    stats["finalised"] = len(done)
+    return DijkstraResult(path, cost, math.exp(-cost) if path else 0.0, dist, prev, trace, stats)
 
 
 # ======================================================================
@@ -136,15 +146,18 @@ def bfs(graph: AttackGraph, source: str) -> BFSResult:
     level = {source: 0}
     order = []
     q = deque([source])
+    stats = {"enqueued": 1, "edges_scanned": 0}
     while q:
         u = q.popleft()                   # O(1)
         order.append(u)
         for e in graph.neighbors(u):      # every edge is examined once
+            stats["edges_scanned"] += 1
             if e.target not in parent:    # first visit = fewest hops
                 parent[e.target] = u
                 level[e.target] = level[u] + 1
                 q.append(e.target)
-    return BFSResult(order, parent, level)
+                stats["enqueued"] += 1
+    return BFSResult(order, parent, level, stats)
 
 
 def bfs_path(graph: AttackGraph, source: str, target: str) -> list[str]:
@@ -154,7 +167,8 @@ def bfs_path(graph: AttackGraph, source: str, target: str) -> list[str]:
 
 
 def blast_radius(graph: AttackGraph, compromised: str) -> dict[str, int]:
-    """Every host reachable from a compromised host, with its hop distance."""
+    """Every host reachable from a compromised host, with its hop distance.
+    BFS O(V + E) + sorting the result by hops O(V log V)."""
     level = bfs(graph, compromised).level
     return {h: d for h, d in sorted(level.items(), key=lambda x: (x[1], x[0])) if h != compromised}
 

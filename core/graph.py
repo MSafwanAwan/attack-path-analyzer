@@ -18,6 +18,7 @@ and Dijkstra can be used because no weight is negative.
 import csv
 import io
 import math
+import random
 from dataclasses import dataclass
 
 
@@ -41,7 +42,8 @@ class AttackGraph:
     """Directed weighted graph (adjacency list). Building it costs O(V + E)."""
 
     def __init__(self) -> None:
-        self.adj: dict[str, list[Edge]] = {}
+        self.adj: dict[str, list[Edge]] = {}                  # host -> outgoing links
+        self.index: dict[tuple[str, str], Edge] = {}          # (source, target) -> link, O(1) lookup
 
     # ---------- building ----------
     def add_node(self, name: str) -> str:
@@ -61,9 +63,13 @@ class AttackGraph:
             raise ValueError(f"CVSS for {source} -> {target} must be in (0, 10], got {cvss}.")
         if source == target:
             raise ValueError(f"Self-loop {source} -> {target} is not allowed.")
-        if self.edge(source, target):
+        if (source, target) in self.index:                    # O(1) duplicate check
             raise ValueError(f"Duplicate link {source} -> {target}.")
-        self.adj[source].append(Edge(source, target, cvss, str(attack or "").strip()))
+        self._link(Edge(source, target, cvss, str(attack or "").strip()))
+
+    def _link(self, e: Edge) -> None:
+        self.adj[e.source].append(e)
+        self.index[(e.source, e.target)] = e
 
     # ---------- queries ----------
     @property
@@ -78,7 +84,7 @@ class AttackGraph:
         return self.adj[node]
 
     def edge(self, source: str, target: str) -> Edge | None:
-        return next((e for e in self.adj.get(source, []) if e.target == target), None)
+        return self.index.get((source, target))               # O(1)
 
     def __contains__(self, node: str) -> bool:
         return node in self.adj
@@ -94,6 +100,21 @@ class AttackGraph:
         for e in self.edges:
             if (e.source, e.target) != (source, target):
                 g.add_edge(e.source, e.target, e.cvss, e.attack)
+        return g
+
+    # ---------- random network for the performance benchmark ----------
+    @classmethod
+    def random(cls, n_hosts: int, links_per_host: int, seed: int = 0) -> "AttackGraph":
+        """n_hosts hosts H0..H(n-1); each gets links_per_host distinct random targets."""
+        rng = random.Random(seed)
+        g = cls()
+        names = [f"H{i}" for i in range(n_hosts)]
+        for u in names:
+            g.adj[u] = []
+        for i, u in enumerate(names):
+            for j in rng.sample(range(n_hosts - 1), links_per_host):
+                v = names[j if j < i else j + 1]                    # skip self-loop
+                g._link(Edge(u, v, round(rng.uniform(1.0, 10.0), 1)))
         return g
 
     # ---------- input: CSV with columns source,target,cvss[,attack] ----------
