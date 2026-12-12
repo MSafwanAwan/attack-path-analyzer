@@ -1,0 +1,107 @@
+source,source_zone,target,target_zone,attack,cvss
+Internet,External,Web_Server,DMZ,SQL injection / remote code execution,9.8
+Internet,External,Reverse_Proxy,DMZ,Path traversal,7.5
+Internet,External,Mail_Server,DMZ,Mail server exploit,8.1
+Internet,External,VPN_Gateway,DMZ,Credential stuffing,7.5
+Internet,External,Public_DNS,DMZ,DNS server exploit,5.3
+Internet,External,FTP_Server,DMZ,Anonymous FTP login,6.5
+Internet,External,Remote_Laptop,Endpoints,Malicious download on public Wi-Fi,6.5
+Internet,External,Sales_Laptop,Endpoints,Drive-by download,6.1
+Internet,External,Guest_WiFi,Network Devices,Weak WPA2 passphrase,5.0
+Internet,External,Cloud_Console,Cloud,Cloud access key leaked on GitHub,8.2
+Internet,External,Vendor_Network,External,Supply-chain compromise,4.5
+Vendor_Network,External,VPN_Gateway,DMZ,Shared vendor VPN account,8.5
+Vendor_Network,External,Contractor_Laptop,Endpoints,Malicious vendor software update,7.8
+Reverse_Proxy,DMZ,Web_Server,DMZ,HTTP request smuggling,6.8
+Reverse_Proxy,DMZ,API_Server,Servers,Exposed internal API,7.4
+Web_Server,DMZ,App_Server,Servers,Internal API abuse,7.2
+Web_Server,DMZ,API_Server,Servers,Server-side request forgery (SSRF),8.6
+Public_DNS,DMZ,Mail_Server,DMZ,DNS spoofing,4.8
+FTP_Server,DMZ,File_Server,Servers,Shared service credentials,6.0
+VPN_Gateway,DMZ,Dev_Workstation_1,Endpoints,Exposed RDP,7.5
+VPN_Gateway,DMZ,File_Server,Servers,Open SMB share,6.5
+VPN_Gateway,DMZ,Jump_Server,Servers,MFA fatigue attack,6.4
+VPN_Gateway,DMZ,IT_Admin_Workstation,Endpoints,Exposed RDP,5.9
+Mail_Server,DMZ,CEO_Laptop,Endpoints,Spear-phishing (whaling),8.8
+Mail_Server,DMZ,CFO_Laptop,Endpoints,Business email compromise,8.4
+Mail_Server,DMZ,HR_Workstation,Endpoints,Malicious CV attachment,9.0
+Mail_Server,DMZ,Finance_Workstation,Endpoints,Fake invoice with macro,7.8
+Mail_Server,DMZ,Marketing_PC,Endpoints,Phishing link,7.0
+Mail_Server,DMZ,Reception_PC,Endpoints,Fake delivery notice,7.6
+Mail_Server,DMZ,Helpdesk_PC,Endpoints,Fake password-reset request,7.2
+Mail_Server,DMZ,Dev_Workstation_2,Endpoints,Phishing link,6.8
+Mail_Server,DMZ,Sales_Laptop,Endpoints,Malicious attachment,7.4
+Remote_Laptop,Endpoints,VPN_Gateway,DMZ,Stolen saved VPN credentials,8.0
+Sales_Laptop,Endpoints,VPN_Gateway,DMZ,Saved VPN profile,7.0
+Sales_Laptop,Endpoints,Customer_DB,Crown Jewels,CRM access token,5.5
+Contractor_Laptop,Endpoints,Jump_Server,Servers,Shared admin password,7.7
+Contractor_Laptop,Endpoints,Git_Server,Servers,Personal access token,6.6
+Guest_WiFi,Network Devices,Network_Printer,Network Devices,No network isolation,6.3
+Guest_WiFi,Network Devices,Reception_PC,Endpoints,No network isolation,5.5
+Network_Printer,Network Devices,File_Server,Servers,Scan-to-share credentials,6.9
+Network_Printer,Network Devices,Domain_Controller,Identity,LDAP pass-back attack,4.2
+Reception_PC,Endpoints,Helpdesk_PC,Endpoints,Lateral movement via SMB,5.8
+Reception_PC,Endpoints,Network_Printer,Network Devices,Default admin password,8.0
+Marketing_PC,Endpoints,File_Server,Servers,Mapped drive access,6.5
+Marketing_PC,Endpoints,Cloud_Storage,Cloud,Synced cloud folder,6.2
+CEO_Laptop,Endpoints,File_Server,Servers,Mapped drive access,7.0
+CEO_Laptop,Endpoints,Payroll_DB,Crown Jewels,Executive report access,5.5
+CEO_Laptop,Endpoints,Finance_ERP,Crown Jewels,Executive dashboard access,6.0
+CFO_Laptop,Endpoints,Finance_ERP,Crown Jewels,Saved ERP session,8.3
+CFO_Laptop,Endpoints,Payroll_DB,Crown Jewels,Saved credentials,7.1
+HR_Workstation,Endpoints,File_Server,Servers,Mapped drive access,7.5
+HR_Workstation,Endpoints,IT_Admin_Workstation,Endpoints,Malicious helpdesk ticket,6.8
+HR_Workstation,Endpoints,Payroll_DB,Crown Jewels,HR application access,6.0
+Finance_Workstation,Endpoints,Payroll_DB,Crown Jewels,Saved credentials,8.1
+Finance_Workstation,Endpoints,Finance_ERP,Crown Jewels,ERP client access,8.5
+Finance_Workstation,Endpoints,File_Server,Servers,Mapped drive access,6.5
+Finance_Workstation,Endpoints,Card_Payment_DB,Crown Jewels,Payment portal session,5.2
+Helpdesk_PC,Endpoints,IT_Admin_Workstation,Endpoints,Remote support tool abuse,7.4
+Helpdesk_PC,Endpoints,Identity_Provider,Identity,Password reset privileges,7.9
+Dev_Workstation_1,Endpoints,App_Server,Servers,SSH keys stored on disk,8.4
+Dev_Workstation_1,Endpoints,Git_Server,Servers,Stored Git credentials,8.8
+Dev_Workstation_1,Endpoints,Kubernetes_Cluster,Cloud,Kubeconfig with admin rights,7.9
+Dev_Workstation_1,Endpoints,Dev_Workstation_2,Endpoints,Shared local admin password,6.7
+Dev_Workstation_2,Endpoints,Dev_Workstation_1,Endpoints,Shared local admin password,6.7
+Dev_Workstation_2,Endpoints,Git_Server,Servers,Stored Git credentials,8.8
+Dev_Workstation_2,Endpoints,CICD_Server,Servers,Pipeline token in env file,7.6
+IT_Admin_Workstation,Endpoints,Domain_Controller,Identity,Cached admin credentials (Mimikatz),9.0
+IT_Admin_Workstation,Endpoints,Jump_Server,Servers,Saved RDP session,8.6
+IT_Admin_Workstation,Endpoints,Backup_Server,Servers,Backup admin console,7.3
+App_Server,Servers,Customer_DB,Crown Jewels,Hardcoded database password,8.6
+App_Server,Servers,Domain_Controller,Identity,Kerberoasting service account,7.5
+App_Server,Servers,Card_Payment_DB,Crown Jewels,Shared DB service account,6.2
+API_Server,Servers,Customer_DB,Crown Jewels,Over-privileged API key,7.7
+API_Server,Servers,Card_Payment_DB,Crown Jewels,Broken object-level authorization,7.1
+API_Server,Servers,App_Server,Servers,Trusted internal call,6.5
+File_Server,Servers,HR_Workstation,Endpoints,Infected file planted on share,6.0
+File_Server,Servers,IT_Admin_Workstation,Endpoints,Tampered admin script,7.8
+File_Server,Servers,Finance_Workstation,Endpoints,Infected spreadsheet on share,5.6
+Git_Server,Servers,CICD_Server,Servers,Malicious pipeline commit,8.1
+CICD_Server,Servers,App_Server,Servers,Malicious build deployed,8.7
+CICD_Server,Servers,Kubernetes_Cluster,Cloud,Stored deploy credentials,8.4
+CICD_Server,Servers,Cloud_Console,Cloud,Cloud deploy role,7.8
+Kubernetes_Cluster,Cloud,API_Server,Servers,Container escape,7.0
+Kubernetes_Cluster,Cloud,Cloud_Storage,Cloud,Pod service account,6.9
+Jump_Server,Servers,Domain_Controller,Identity,Admin session hijack,8.2
+Jump_Server,Servers,Backup_Server,Servers,RDP with saved credentials,7.4
+Jump_Server,Servers,Monitoring_Server,Servers,Shared SSH key,6.6
+Monitoring_Server,Servers,App_Server,Servers,Agent running as root,7.2
+Monitoring_Server,Servers,Customer_DB,Crown Jewels,Stored DB credentials,6.4
+Backup_Server,Servers,Customer_DB,Crown Jewels,Backup restore access,7.0
+Backup_Server,Servers,Payroll_DB,Crown Jewels,Backup restore access,7.0
+Backup_Server,Servers,Domain_Controller,Identity,NTDS.dit extraction from DC backup,8.1
+Offline_Backup_Vault,Servers,Backup_Server,Servers,Scheduled restore job,4.0
+Identity_Provider,Identity,Cloud_Console,Cloud,SSO federation,8.8
+Identity_Provider,Identity,Finance_ERP,Crown Jewels,SSO login,8.0
+Identity_Provider,Identity,Domain_Controller,Identity,Directory sync account,7.0
+Domain_Controller,Identity,Customer_DB,Crown Jewels,Domain admin access,9.8
+Domain_Controller,Identity,Payroll_DB,Crown Jewels,Domain admin access,9.8
+Domain_Controller,Identity,Finance_ERP,Crown Jewels,Domain admin access,9.8
+Domain_Controller,Identity,File_Server,Servers,Domain admin access,9.8
+Domain_Controller,Identity,Backup_Server,Servers,Domain admin access,9.8
+Domain_Controller,Identity,Identity_Provider,Identity,Golden SAML attack,8.8
+Cloud_Console,Cloud,Cloud_Storage,Cloud,Full storage access,9.6
+Cloud_Console,Cloud,Kubernetes_Cluster,Cloud,Cluster admin role,9.1
+Cloud_Storage,Cloud,Customer_DB,Crown Jewels,Database export in bucket,7.4
+Finance_ERP,Crown Jewels,Card_Payment_DB,Crown Jewels,ERP payment integration,6.8
