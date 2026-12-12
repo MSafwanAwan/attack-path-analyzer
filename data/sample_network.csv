@@ -1,0 +1,28 @@
+source,target,attack,cvss
+Internet,Web_Server,SQL injection / remote code execution,9.8
+Internet,Mail_Server,Mail server exploit,8.1
+Internet,VPN_Gateway,Credential stuffing,7.5
+Internet,Remote_Laptop,Malicious download on public Wi-Fi,6.5
+Remote_Laptop,VPN_Gateway,Stolen saved VPN credentials,8.0
+Mail_Server,CEO_Laptop,Spear-phishing (whaling),8.8
+Mail_Server,HR_Workstation,Malicious CV attachment,9.0
+Mail_Server,Finance_Workstation,Fake invoice with macro,7.8
+Mail_Server,Dev_Workstation,Phishing link,7.0
+VPN_Gateway,Dev_Workstation,Exposed RDP,7.5
+VPN_Gateway,File_Server,Open SMB share,6.5
+Web_Server,App_Server,Internal API abuse,7.2
+Dev_Workstation,App_Server,SSH keys stored on disk,8.4
+App_Server,Customer_DB,Hardcoded database password,8.6
+App_Server,Domain_Controller,Kerberoasting service account,7.5
+CEO_Laptop,File_Server,Mapped drive access,7.0
+CEO_Laptop,Payroll_DB,Executive report access,5.5
+HR_Workstation,File_Server,Mapped drive access,7.5
+HR_Workstation,IT_Admin_Workstation,Malicious helpdesk ticket,6.8
+HR_Workstation,Payroll_DB,HR application access,6.0
+Finance_Workstation,Payroll_DB,Saved credentials,8.1
+Finance_Workstation,File_Server,Mapped drive access,6.5
+File_Server,HR_Workstation,Infected file planted on share,6.0
+File_Server,IT_Admin_Workstation,Tampered admin script,7.8
+IT_Admin_Workstation,Domain_Controller,Cached admin credentials (Mimikatz),9.0
+Domain_Controller,Customer_DB,Domain admin access,9.8
+Domain_Controller,Payroll_DB,Domain admin access,9.8
