@@ -1,0 +1,17 @@
+DIJKSTRA(G, s, t)
+1   for each host v in G.V
+2       dist[v] ← ∞;  prev[v] ← NIL
+3   dist[s] ← 0
+4   Q ← min-heap containing (0, s);  Done ← ∅
+5   while Q ≠ ∅
+6       (d, u) ← EXTRACT-MIN(Q)
+7       if u ∈ Done then continue          ▷ stale entry (lazy deletion)
+8       Done ← Done ∪ {u}
+9       if u = t then break                ▷ early exit: dist[t] is final
+10      for each link (u, v, w) in G.Adj[u]
+11          if d + w < dist[v]             ▷ relaxation
+12              dist[v] ← d + w;  prev[v] ← u
+13              INSERT(Q, (dist[v], v))
+14  path ← RECONSTRUCT-PATH(prev, s, t)
+15  if path = ∅ then return (∅, 0)        ▷ target unreachable
+16  return (path, e^(−dist[t]))           ▷ success probability

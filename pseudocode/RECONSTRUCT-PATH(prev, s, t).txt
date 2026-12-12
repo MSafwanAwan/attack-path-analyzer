@@ -1,0 +1,6 @@
+RECONSTRUCT-PATH(prev, s, t)
+1   if t was never reached then return ∅
+2   path ← empty list;  x ← t
+3   while x ≠ NIL
+4       prepend x to path;  x ← prev[x]
+5   if path[1] = s then return path else return ∅

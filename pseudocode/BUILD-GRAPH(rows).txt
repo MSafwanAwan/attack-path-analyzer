@@ -1,0 +1,9 @@
+BUILD-GRAPH(rows)
+1  G.Adj ← empty map;  G.Index ← empty map
+2  for each row (u, v, cvss) in rows
+3      if cvss ∉ (0, 10] or u = v or (u, v) ∈ G.Index
+4          error "invalid link"
+5      p ← cvss / 10
+6      w ← −ln(p)                         ▷ w ≥ 0 because 0 < p ≤ 1
+7      append (v, w, p) to G.Adj[u];  G.Index[(u, v)] ← link
+8  return G

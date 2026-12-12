@@ -1,0 +1,5 @@
+BLAST-RADIUS(G, c)
+1   (parent, level) ← BFS(G, c)
+2   R ← all hosts in level except c
+3   sort R by (level, name)                ▷ O(V log V)
+4   return R with hop distances

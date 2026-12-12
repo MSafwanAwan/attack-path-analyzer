@@ -1,0 +1,7 @@
+PATCH-IMPACT(G, s, t)
+1   (P, risk) ← DIJKSTRA(G, s, t)
+2   for each link (u, v) on path P
+3       G' ← copy of G without link (u, v)
+4       (P', risk') ← DIJKSTRA(G', s, t)
+5       record (u, v), risk, risk', P'
+6   return records sorted by risk' ascending

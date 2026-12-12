@@ -1,0 +1,10 @@
+BFS(G, s)
+1   parent[s] ← NIL;  level[s] ← 0
+2   Q ← queue containing s
+3   while Q ≠ ∅
+4       u ← DEQUEUE(Q)
+5       for each link (u, v) in G.Adj[u]
+6           if v has no parent entry       ▷ first visit = fewest hops
+7               parent[v] ← u;  level[v] ← level[u] + 1
+8               ENQUEUE(Q, v)
+9   return parent, level
