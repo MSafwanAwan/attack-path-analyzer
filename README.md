@@ -153,9 +153,9 @@ The fewest-hops path is **not** the most dangerous one, which is why a weighted 
 
 | Member | Role |
 |---|---|
-| Member 1 Muhammad Safwan | Dijkstra, probability model, repository |
-| Member 2 Muneeba Siddique | BFS, blast radius, testing |
-| Member 3 Aatik Abid| User interface, complexity analysis |
+| Muhammad Safwan | Dijkstra, probability model, repository |
+| Muneeba Siddique | BFS, blast radius, testing |
+| Aatik Abid| User interface, complexity analysis |
 
 **Course:** Analysis of Algorithms · **Instructor GitHub:** saimayasmeen4
 
