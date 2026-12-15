@@ -157,8 +157,6 @@ The fewest-hops path is **not** the most dangerous one, which is why a weighted 
 | Muneeba Siddique | BFS, blast radius, testing |
 | Aatik Abid| User interface, complexity analysis |
 
-**Course:** Analysis of Algorithms · **Instructor GitHub:** saimayasmeen4
-
 ## License
 
 MIT. See [LICENSE](LICENSE).
